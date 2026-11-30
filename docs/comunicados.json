@@ -4,11 +4,11 @@
   "precisaInstalador": false,
   "proApiUrl": "https://cortador-pro.gabrielhraa.workers.dev",
   "aviso": {
-    "id": "manutencao-pro-2026-11-26",
+    "id": "manutencao-2026-11-30",
     "ativo": true,
     "tipo": "urgente",
-    "titulo": "Diretor IA Pro em manutenção",
-    "texto": "Estamos com instabilidade no sistema do Diretor IA Pro e já estamos trabalhando para resolver. A manutenção vai de agora até amanhã (27/11) às 12h. Enquanto isso, você pode usar o Motor Local normalmente: ele continua funcionando 100%.",
-    "fixo": false
+    "fixo": true,
+    "titulo": "Manutenção hoje (30/11), das 12h às 18h",
+    "texto": "Estamos em manutenção para melhorar o sistema. Nesse período o Diretor IA Pro fica desligado. O Motor Local continua funcionando normalmente no seu PC. Pedimos desculpa pelo incômodo e obrigado pela paciência."
   }
 }
