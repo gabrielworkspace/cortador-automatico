@@ -34,6 +34,9 @@ const { transcrever, fontsdirRelativo } = require('./pipeline');
 const pastas = require('./pastas');
 
 const DUR_PEDACO = 4;
+// Cortes com o Diretor IA Pro por live (o servidor confere tambem). Depois disso a live
+// continua normal e os cortes saem com o titulo do Motor Local.
+const LIMITE_IA_POR_LIVE = 10;
 // Folga que o original de cada clipe guarda antes e depois do corte: e o
 // quanto da pra "ir e voltar" no editor depois que a live passou.
 const MARGEM_EDICAO = 10;
@@ -270,6 +273,39 @@ const HYPE = /\b(kekw|lul|lmao|omegalul|pog|pogchamp|poggers|pogu|w+|clip|clipa|
  * Chat da Twitch: IRC por WebSocket, como convidado anonimo (justinfan) -
  * le o chat publico, nao manda nada e nao precisa de conta.
  */
+/**
+ * Quanto uma mensagem do chat vale como sinal de "aconteceu algo".
+ * Estudo da Microsoft com lives da Twitch (LIGHTOR, ICDE 2020): volume puro
+ * engana (bot e spam fazem pico sem lance nenhum); o sinal bom e muita gente
+ * mandando mensagem CURTA e PARECIDA ao mesmo tempo ("KKKK", "NAOOO", "CLIPA").
+ * @returns {object} { peso, forma } - forma = a mensagem resumida, pra achar as iguais
+ */
+function pesoDaMensagem(texto) {
+  const t = String(texto || '').trim();
+  // comando de bot, link e textao de propaganda nao sao reacao
+  if (!t || /^[!/]/.test(t) || /https?:\/\/|www\.|\.com\b/i.test(t)) return { peso: 0, forma: '' };
+  const forma = t.toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/(.)\1{2,}/g, '$1$1')          // "kkkkkkk" e "kkkk" viram a mesma coisa
+    .replace(/[^a-z0-9?!]+/g, ' ').trim().split(' ').slice(0, 2).join(' ');
+  let peso = HYPE.test(t) ? 2 : 1;
+  if (t.length <= 15) peso *= 1.3;        // reacao e curta
+  else if (t.length > 80) peso *= 0.5;    // textao e conversa, nao reacao
+  return { peso, forma };
+}
+
+/**
+ * Quanto do chat recente esta dizendo a MESMA coisa (0 a 1).
+ * 0,4 = 40% das mensagens sao a mesma reacao: o chat inteiro viu o lance.
+ */
+function unissonoDoChat(msgs) {
+  const validas = msgs.filter((m) => m.forma);
+  if (validas.length < 4) return 0;
+  const cont = new Map();
+  for (const m of validas) cont.set(m.forma, (cont.get(m.forma) || 0) + 1);
+  return Math.max(...cont.values()) / validas.length;
+}
+
 function chatTwitch(canal, aoMsg, aoStatus) {
   let ws = null;
   let fechado = false;
@@ -392,6 +428,7 @@ class SessaoAoVivo {
     this.fonteLegenda = String(o.fonteLegenda || 'tiktok');
     // Diretor IA Pro na live: refina inicio/fim pela conversa e cria titulo + gancho + SEO
     this.usarIaPro = !!o.usarIaPro;
+    this.cortesIaLive = 0;
     this.salaChat = null;
     // "preparar": conecta e ja guarda a live, mas so clipa depois que a pessoa
     // marcar webcam/foco/texto e apertar "Comecar a clipar"
@@ -929,7 +966,7 @@ class SessaoAoVivo {
 
   ligarChat() {
     if (!this.lerChat) return;
-    const aoMsg = (texto) => this.chat.push({ w: Date.now(), peso: HYPE.test(texto) ? 2 : 1 });
+    const aoMsg = (texto) => this.chat.push(Object.assign({ w: Date.now() }, pesoDaMensagem(texto)));
     const aoStatus = (s) => {
       if (s === this.chatStatus) return;
       this.chatStatus = s;
@@ -989,7 +1026,11 @@ class SessaoAoVivo {
     // chat: mensagens (com peso) nos ultimos 5s, contra a mediana dos ultimos 5 min
     let cur = 0;
     while (this.chat.length && this.chat[0].w < agoraW - 300000) this.chat.shift();
-    for (let i = this.chat.length - 1; i >= 0 && this.chat[i].w >= agoraW - 5000; i--) cur += this.chat[i].peso;
+    const recentesChat = [];
+    for (let i = this.chat.length - 1; i >= 0 && this.chat[i].w >= agoraW - 5000; i--) { cur += this.chat[i].peso; recentesChat.push(this.chat[i]); }
+    // chat inteiro dizendo a mesma coisa vale mais que o mesmo tanto de conversa solta
+    const unissono = unissonoDoChat(recentesChat);
+    if (unissono >= 0.4) cur *= 1 + Math.min(0.6, unissono - 0.2);
     this.historicoChat.push(cur);
     if (this.historicoChat.length > 300) this.historicoChat.shift();
     const baseChat = mediana(this.historicoChat);
@@ -1225,7 +1266,11 @@ class SessaoAoVivo {
         this.emitir(Object.assign({ tipo: 'estado' }, this.resumo()));
       }
 
-      if (this.usarIaPro && transcricaoJunto && textoCorte.length >= 10) {
+      if (this.usarIaPro && this.cortesIaLive >= LIMITE_IA_POR_LIVE && !this.avisouLimiteIaLive) {
+        this.avisouLimiteIaLive = true;
+        this.emitir({ tipo: 'aviso', msg: 'Os ' + LIMITE_IA_POR_LIVE + ' cortes com o Diretor IA Pro desta live acabaram. A live continua e os próximos cortes saem pelo Motor Local.' });
+      }
+      if (this.usarIaPro && this.cortesIaLive < LIMITE_IA_POR_LIVE && transcricaoJunto && textoCorte.length >= 10) {
         try {
           const pro = require('./pro');
           const resIa = await pro.refinarClipeAoVivo(transcricaoJunto, iniCorte, durCorte, durJunto, {
@@ -1242,6 +1287,7 @@ class SessaoAoVivo {
             liveAtivo: resIa.liveAtivo,
             liveExpiraEm: resIa.liveExpiraEm || this.iaLiveExpiraEm || null,
           });
+          this.cortesIaLive++;
           if (resIa.corte) {
             const ci = resIa.corte;
             if (isFinite(ci.inicio) && isFinite(ci.duracao) && ci.duracao >= 5) {
@@ -1290,6 +1336,15 @@ class SessaoAoVivo {
             this.emitir({ tipo: 'aviso', msg: 'IA Pro indisponível neste clipe (' + errIa.message + '). Usando título local.' });
           }
         }
+      }
+
+      // Regra da casa: nenhum corte comeca em silencio. A borda da live e
+      // escolhida num vale de volume (pra nao cortar palavra), entao aqui pula
+      // o silencio que sobrou e o clipe ja abre com a voz. O fim nao muda.
+      const pulo = await media.silencioNoInicio({ video: junto }, iniCorte, durCorte);
+      if (pulo > 0 && durCorte - pulo >= 5) {
+        iniCorte += pulo;
+        durCorte -= pulo;
       }
 
       palsCorte = todasPalavras.filter((p) => p.fim > iniCorte + 0.04 && p.inicio < iniCorte + durCorte);

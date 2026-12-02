@@ -72,6 +72,106 @@ const ACIONAVEL = [
   /\bcome[cç]a (por|com|hoje)\b/i, /\ba dica (e|é)\b/i, /\bregra n[uú]mero\b/i,
 ];
 
+// ---- o que a pesquisa mostrou que prende (30/11/2026) ----
+// Berger e Milkman (Wharton): espalha o que AGITA (espanto, raiva, tensao,
+// empolgacao); tristeza e calma espalham menos. Ghasemi et al. 2026 (33 mil
+// episodios de podcast): o que engaja e o clima MUDAR de direcao varias vezes.
+// Loewenstein: uma duvida aberta prende ate a resposta.
+
+// Clima de cada frase: pra cima ou pra baixo. As trocas entre os dois sao as "viradas".
+const CLIMA_BOM = [
+  /\bk{3,}\w*/i, /\b(?:ha){2,}h?\b/i, /\brindo\b/i, /\brisada\b/i, /\bfeliz\b/i, /\balegria\b/i,
+  /\bamei\b/i, /\bamo\b/i, /\blind[oa]\b/i, /\bperfeito\b/i, /\bincr[ií]vel\b/i,
+  /\bsensacional\b/i, /\bconsegui(mos)?\b/i, /\bganhei\b/i, /\bganhamos\b/i, /\bvenci\b/i,
+  /\bvit[oó]ria\b/i, /\bdeu certo\b/i, /\bfinalmente\b/i, /\bshow\b/i, /\bmaravilh\w*/i,
+  /\bufa\b/i, /\baliviad[oa]\b/i, /\bsalvou\b/i, /\buhul\b/i, /\bisso a[ií]\b/i, /\bgostei\b/i,
+  /\bmuito bom\b/i, /\bque del[ií]cia\b/i, /\bescapei\b/i, /\brar[oa]\b/i, /\blend[aá]ri[oa]\b/i,
+];
+const CLIMA_RUIM = [
+  /\bmedo\b/i, /\braiva\b/i, /\b[oó]dio\b/i, /\btriste\b/i, /\bchorei\b/i, /\bperdi\b/i,
+  /\bperdemos\b/i, /\bmorri\b/i, /\bmorreu\b/i, /\bdeu ruim\b/i, /\bdeu errado\b/i, /\berrei\b/i,
+  /\bque droga\b/i, /\bdroga!/i, /\bsocorro\b/i, /\bdesespero\b/i, /\bp[aâ]nico\b/i, /\bbriga\b/i,
+  /\btreta\b/i, /\bmentira\b/i, /\broubaram\b/i, /\bquebrou\b/i, /\bbugou\b/i, /\bfracasso\b/i,
+  /\bpior\b/i, /\bhorr[ií]vel\b/i, /\bp[eé]ssimo\b/i, /\bvergonha\b/i, /\bnervos[oa]\b/i,
+  /\btens[oa]\b/i, /\bperigo\b/i, /\bfudeu\b/i, /\bferrou\b/i, /\bme ferrei\b/i, /\bazar\b/i,
+];
+
+// Emocao que agita (espanto, raiva, medo, tensao): a que mais faz compartilhar.
+const AGITA = [
+  /\bmeu deus\b/i, /\bn[aã]o acredito\b/i, /\bsocorro\b/i, /\bsurreal\b/i,
+  /(?:^|[.!?,]\s*)(?:mano,? |cara,? |nossa,? )?que isso\b/i,
+  /\binsano\b/i, /\bchocante\b/i, /\bbizarro\b/i, /\bloucura\b/i, /\braiva\b/i, /\b[oó]dio\b/i,
+  /\bmedo\b/i, /\bp[aâ]nico\b/i, /\bdesespero\b/i, /\birritad[oa]\b/i, /\brevoltad[oa]\b/i,
+  /\bcaraca\b/i, /\bcaramba\b/i, /\bnossa senhora\b/i, /\bmano do c[eé]u\b/i, /\bcorre+\b/i,
+  /\bexplodiu\b/i, /\bimposs[ií]vel\b/i, /\bnunca vi\b/i, /\bt[oô] passando mal\b/i,
+];
+// Briga, treta, polemica: conflito e o que mais aparece nos clipes mais vistos da Twitch.
+const CONFLITO = [
+  /\btreta\b/i, /\bbriga\w*\b/i, /\bdiscuss[aã]o\b/i, /\bdiscordo\b/i, /\bpol[eê]mic\w+\b/i,
+  /\bmentira\b/i, /\bmentiu\b/i, /\bxing\w+\b/i, /\bcancelad\w+\b/i, /\bgolpe\b/i,
+  /\besc[aâ]ndalo\b/i, /\bacusa\w*\b/i, /\bamea[cç]\w+\b/i, /\bfalou mal\b/i, /\bcala a boca\b/i,
+];
+// Emocao que desanima: espalha menos (so pesa quando nao tem nada que agite junto).
+const DESANIMA = [
+  /\btriste(za)?\b/i, /\bsaudade\b/i, /\bcansad[oa]\b/i, /\bcansei\b/i, /\bdesanimad[oa]\b/i,
+  /\bdeprimid[oa]\b/i, /\bdepress[aã]o\b/i, /\bt[eé]dio\b/i, /\btanto faz\b/i,
+  /\bsono\b/i, /\bchato\b/i,
+];
+// Sinais de que a duvida aberta no comeco foi respondida.
+const RESPOSTA = [
+  /\ba resposta\b/i, /\bresultado\b/i, /\bno final\b/i, /\bacabou que\b/i, /\bdescobri\b/i,
+  /\b[eé] por isso\b/i, /\bfoi por isso\b/i, /\bo motivo\b/i, /\bsimplesmente\b/i,
+  /\baconteceu que\b/i, /\bdeu (certo|ruim|errado)\b/i, /\bganhei\b/i, /\bperdi\b/i,
+  /\bconsegui\b/i, /\bveio\b/i, /\bsaiu\b/i, /\bfoi (a[ií]|ent[aã]o) que\b/i, /\bpor causa d\w+\b/i,
+];
+// Duvida aberta (alem do lexico de pergunta)
+const DUVIDA = [
+  /\bsabe (por que|porque|qual|o que|quem|quanto)\b/i, /\bo que aconteceu\b/i, /\bser[aá] que\b/i,
+  /\badivinh\w*\b/i, /\bvoc[eê] n[aã]o vai acreditar\b/i, /\bolha o que\b/i, /\bquer saber\b/i,
+  /\bpor que (ser[aá]|isso|ele|ela)\b/i, /\bqual (foi|[eé]) o\b/i, /\bvou te contar\b/i,
+];
+
+/** Clima de uma frase: +1 pra cima, -1 pra baixo, 0 neutro. */
+function climaDaFrase(texto) {
+  const b = contar(texto, CLIMA_BOM);
+  const r = contar(texto, CLIMA_RUIM);
+  return b > r ? 1 : r > b ? -1 : 0;
+}
+
+/**
+ * Quantas vezes o clima troca de direcao no corte (rindo -> tenso -> aliviado).
+ * Frases neutras nao contam: so a troca de um clima pro outro.
+ */
+function viradasDeClima(frases) {
+  let ultimo = 0, viradas = 0;
+  for (const f of frases) {
+    const c = climaDaFrase(f.texto);
+    if (!c) continue;
+    if (ultimo && c !== ultimo) viradas++;
+    ultimo = c;
+  }
+  return viradas;
+}
+
+/**
+ * Ondas na voz: blocos de 4s em que o volume sobe e desce de verdade.
+ * Em live de jogo a transcricao erra, entao o som conta a virada que a fala nao conta.
+ */
+function ondasDeEnergia(energia, inicio, fim) {
+  if (!energia || energia.length < 8) return 0;
+  const blocos = [];
+  for (let t = inicio; t + 2 <= fim; t += 4) blocos.push(energiaDaJanela(energia, t, Math.min(fim, t + 4)).media);
+  let dir = 0, ondas = 0;
+  for (let i = 1; i < blocos.length; i++) {
+    const d = blocos[i] - blocos[i - 1];
+    if (Math.abs(d) < 0.15) continue;
+    const s = d > 0 ? 1 : -1;
+    if (dir && s !== dir) ondas++;
+    dir = s;
+  }
+  return ondas;
+}
+
 /**
  * Vocabulario do publico infantil de games (8 a 12 anos): Roblox, abertura de
  * carta, sorteio, pet raro. Aqui ninguem para o dedo por argumento - para por
@@ -276,7 +376,8 @@ const FATORES_DA_FALA = new Set([
   'Gancho nos 3 primeiros segundos', 'Abre com impacto', 'Abre direto no gancho', 'Gancho logo no comeco',
   'Promete revelar algo', 'Tem virada de raciocinio', 'Traz numero / resultado concreto', 'Carga emocional alta',
   'Faz pergunta pro espectador', 'Conta historia pessoal', 'Entrega algo aplicavel', 'Termina puxando resposta',
-  'Termina com impacto',
+  'Termina com impacto', 'Clima muda de direcao no corte', 'Emocao que agita (espanto, raiva, tensao)',
+  'Tem conflito ou treta', 'Abre uma duvida e responde no final',
 ]);
 const RISADA_JOGO = /\b(k{3,}\w*|(?:ha){2,}h?|(?:he){3,}|rs(?:rs)+|risos?)\b/i;
 const LANCE_DE_JOGO = [
@@ -302,7 +403,7 @@ function segundosNoAlto(energia, inicio, fim) {
   return n;
 }
 
-function pontuar(janela, energia, perfil, sessao) {
+function pontuar(janela, energia, perfil, sessao, sons, durPreferida) {
   const texto = janela.texto;
   const primeira = janela.frases[0].texto;
   const segunda = janela.frases[1] ? janela.frases[1].texto : '';
@@ -506,13 +607,72 @@ function pontuar(janela, energia, perfil, sessao) {
     motivos.push({ fator: 'Perde a forca na metade final', pontos: -10 });
   }
 
-  // 12. Duracao. Aqui a regra do algoritmo e contra-intuitiva: o que conta e a
-  // porcentagem assistida, nao os segundos. Um corte de 30s terminado inteiro
-  // entrega mais sinal que um de 60s abandonado na metade. Entao a curva premia
-  // o mais curto e cobra caro do que passa de 50s.
   const dur = janela.fim - janela.inicio;
+
+  // 11b. Viradas de clima (Ghasemi et al. 2026): rindo -> tenso -> aliviado
+  // reacende a atencao a cada troca. Virada demais em pouco tempo vira
+  // bagunca, entao o premio cai quando troca mais de uma vez a cada 8s.
+  const viradas = viradasDeClima(janela.frases);
+  const ondas = perfil !== 'fala' ? ondasDeEnergia(energia, janela.inicio, janela.fim) : 0;
+  let pVirada = 0;
+  if (viradas >= 1) {
+    pVirada = viradas === 1 ? 3 : viradas <= 3 ? 6 : 8;
+    if (viradas / Math.max(1, dur / 8) > 1) pVirada = 3;
+  } else if (ondas >= 2) {
+    pVirada = 3;
+  }
+  if (pVirada) {
+    nota += pVirada;
+    motivos.push({ fator: viradas ? 'Clima muda de direcao no corte' : 'Voz sobe e desce (ondas de emocao)', pontos: pVirada });
+  }
+
+  // 11c. Tipo de emocao (Berger e Milkman): espanto, raiva e tensao fazem
+  // compartilhar; tristeza e desanimo, nao.
+  const agita = contar(texto, AGITA);
+  if (agita > 0) {
+    const p = Math.min(8, 3 + agita * 2);
+    nota += p;
+    motivos.push({ fator: 'Emocao que agita (espanto, raiva, tensao)', pontos: p });
+  } else if (contar(texto, DESANIMA) >= 2 && !RISADA_JOGO.test(texto)) {
+    nota -= 4;
+    motivos.push({ fator: 'Clima desanimado (espalha menos)', pontos: -4 });
+  }
+  // "nao era golpe", "nao teve briga": negado nao e conflito
+  const textoSemNegado = texto.replace(/\bn[aã]o (era|[eé]|foi|teve|tem|houve)( nenhum[a]?| um[a]?)? \S+/gi, ' ');
+  const briga = lixo === 0 ? contar(textoSemNegado, CONFLITO) : 0;
+  if (briga > 0) {
+    const p = Math.min(8, 4 + briga * 2);
+    nota += p;
+    motivos.push({ fator: 'Tem conflito ou treta', pontos: p });
+  }
+
+  // 11d. Duvida aberta cedo e respondida no fim (Loewenstein): a pessoa fica
+  // ate saber. A duvida tem que nascer no primeiro terco e a resposta cair no
+  // ultimo terco - pergunta solta no meio nao segura ninguem.
+  const t1 = janela.inicio + dur / 3;
+  const t2 = janela.fim - dur / 3;
+  const comeco = normalizarTexto(janela.frases.filter((f) => f.inicio < t1).map((f) => f.texto).join(' '));
+  const final = normalizarTexto(janela.frases.filter((f) => f.fim > t2).map((f) => f.texto).join(' '));
+  const abreDuvida = contar(comeco, DUVIDA) > 0 || /\?/.test(comeco) || contar(comeco, CURIOSIDADE) > 0;
+  if (abreDuvida && contar(final, RESPOSTA) > 0 && ultimaFrase.terminaFirme) {
+    nota += 7;
+    motivos.push({ fator: 'Abre uma duvida e responde no final', pontos: 7 });
+  }
+
+  // 12. Duracao. O que conta e a porcentagem assistida, nao os segundos.
+  // Jogo/reacao: o lance precisa ser entendido rapido, entao ~30s e o ideal e
+  // passar de 40s cobra caro. Conversa (podcast, aula): historia precisa de
+  // espaco - Shorts acima de 41s engajaram 31% mais (Adobe), entao 28 a 45s
+  // vale cheio e so cobra a partir dai.
+  // Quem ja ajustou clipes no editor ensinou o tamanho que funciona pro canal
+  // dele (aprendizado.js): ai a curva centra nesse tamanho.
   let pDur;
-  if (dur <= 40) pDur = Math.round(Math.max(0, 6 - Math.abs(dur - 30) * 0.22));
+  if (durPreferida > 0) {
+    pDur = Math.round(Math.max(-8, 6 - Math.abs(dur - durPreferida) * 0.3));
+  } else if (perfil === 'fala') {
+    if (dur <= 45) pDur = Math.round(Math.max(0, 6 - Math.max(0, 28 - dur) * 0.3));
+    else pDur = Math.round(Math.max(-8, 6 - (dur - 45) * 0.8));
+  } else if (dur <= 40) pDur = Math.round(Math.max(0, 6 - Math.abs(dur - 30) * 0.22));
   else pDur = Math.round(Math.max(-8, 6 - (dur - 40) * 0.55));
 
   if (pDur !== 0) {
@@ -636,6 +796,50 @@ function pontuar(janela, energia, perfil, sessao) {
     }
   }
 
+  // ---- o que o SOM mostra (YAMNet): risada, grito, acao, torcida, musica ----
+  // A transcricao pula risada e embaralha fala com som de jogo; o som nao.
+  const som = sonsDaJanela(sons, janela.inicio, janela.fim);
+  if (som) {
+    if (som.risada >= 0.9) {
+      const p = Math.min(10, 4 + Math.round(som.risada * 2));
+      nota += p;
+      motivos.push({ fator: 'Risada de verdade (pelo som)', pontos: p });
+    }
+    if (som.grito >= 0.9) {
+      const p = Math.min(10, 4 + Math.round(som.grito * 2));
+      nota += p;
+      motivos.push({ fator: 'Grito de verdade (pelo som)', pontos: p });
+    }
+    if (perfil !== 'fala' && som.acao >= 1.5) {
+      const p = Math.min(8, 3 + Math.round(som.acao));
+      nota += p;
+      motivos.push({ fator: 'Acao de jogo no som (tiro, sirene, explosao)', pontos: p });
+    }
+    if (som.torcida >= 0.9) {
+      nota += 5;
+      motivos.push({ fator: 'Torcida ou aplauso', pontos: 5 });
+    }
+    if (som.susto >= 0.5) {
+      nota += 3;
+      motivos.push({ fator: 'Susto no som', pontos: 3 });
+    }
+    if (som.reacao3s) {
+      nota += 5;
+      motivos.push({ fator: 'Abre com reacao no som', pontos: 5 });
+    }
+    // Musica por cima da fala derruba o corte no TikTok (direito autoral) e cansa
+    if (som.fracaoMusica >= 0.5) {
+      nota -= 8;
+      motivos.push({ fator: 'Musica alta por cima', pontos: -8 });
+    }
+  }
+
+  // Os pesos aprendidos com o gabarito do publico entram aqui: a nota e a base
+  // mais a soma de cada fator vezes o peso dele (peso 1 = como foi escrito).
+  const todos = motivos.map((m) => ({ fator: m.fator, pontos: m.pontos }));
+  aplicarPesos(motivos, perfil);
+  nota = 15 + motivos.reduce((s, m) => s + m.pontos, 0);
+
   // Comprime a faixa alta em vez de cortar em 100: senao varios trechos bons
   // empatam no teto e o ranking, que e o ponto do sistema, perde o sentido.
   if (nota > 82) nota = 82 + (nota - 82) * 0.38;
@@ -648,7 +852,131 @@ function pontuar(janela, energia, perfil, sessao) {
   const ruins = motivos.filter((m) => m.pontos < 0);
   const resumo = bons.concat(ruins.length ? [ruins[ruins.length - 1]] : []);
 
-  return { nota, motivos: resumo, ritmo, energiaInfo: e };
+  return { nota, motivos: resumo, ritmo, energiaInfo: e, todos };
+}
+
+// ---------------------------------------------------------------- sons (YAMNet)
+
+/**
+ * Resume os sons de uma janela: quantos segundos de risada, grito, acao de
+ * jogo, torcida e susto (chance acima de 50%), e quanto dela e musica alta.
+ * @param {object} sons  saida do py/sons.py: { passo, risada: [], grito: [], ... }
+ */
+function sonsDaJanela(sons, inicio, fim) {
+  if (!sons || !sons.passo || !sons.fala) return null;
+  const a = Math.max(0, Math.floor(inicio / sons.passo));
+  const b = Math.min(sons.fala.length, Math.ceil(fim / sons.passo));
+  if (b <= a) return null;
+  const seg = (k, lim) => { let n = 0; const l = sons[k] || []; for (let i = a; i < b; i++) if (l[i] >= lim) n++; return n * sons.passo; };
+  let musica = 0;
+  for (let i = a; i < b; i++) if ((sons.musica || [])[i] >= 0.6 && sons.fala[i] < 0.5) musica++;
+  const ate3 = Math.min(b, Math.ceil((inicio + 3) / sons.passo));
+  let reacao3s = false;
+  for (let i = a; i < ate3; i++) if ((sons.risada || [])[i] >= 0.5 || (sons.grito || [])[i] >= 0.5) reacao3s = true;
+  return {
+    risada: seg('risada', 0.5), grito: seg('grito', 0.5), acao: seg('acao', 0.5),
+    torcida: seg('torcida', 0.5), susto: seg('susto', 0.5),
+    fracaoMusica: musica / (b - a), reacao3s,
+  };
+}
+
+// ---------------------------------------------------------------- nota pelo som
+
+/**
+ * Nota dos trechos de JOGO e REACAO pelo que se ouve, testada contra o
+ * gabarito do publico: os trechos "mais repetidos" do YouTube em 29 videos
+ * brasileiros (GTA RP, Minecraft, react), 30/11/2026.
+ *
+ * O que mais acompanhou o que o publico reassiste foi o som: risada (+0,32
+ * de correlacao no GTA), grito (+0,23 no react) e o volume subindo e
+ * descendo (+0,30 no GTA). As palavras ("kkk" escrito, lexico de gancho)
+ * ficaram perto de zero. Trocar a nota pelas palavras por essa foi de 54,8
+ * pra 61,8 no gabarito (50 = sorte) e ainda caiu de 84 pra 56 os cortes com
+ * defeito (frase cortada, pausa morta), entre 155.
+ *
+ * Cada sinal vira o percentil do trecho DENTRO do proprio video (quem grita o
+ * video todo e quem fala baixo funcionam igual) e todos pesam igual - pesos
+ * ajustados nos dados nao generalizaram melhor que isso. As penalidades de
+ * estrutura continuam valendo inteiras.
+ */
+const SINAIS_DE_SOM = ['risada', 'grito', 'variacao', 'susto', 'acao', 'volpico'];
+const NOME_DO_SINAL = {
+  risada: 'Muita risada no trecho', grito: 'Grito / reacao forte', variacao: 'Volume sobe e desce (emocao)',
+  susto: 'Susto no som', acao: 'Acao de jogo (tiro, sirene, explosao)', volpico: 'Pico de volume',
+};
+const ESTRUTURA = new Set([
+  'Comeca no meio de uma frase', 'Termina com a frase pela metade', 'Interacao de sub / donate / recado da live',
+  'Tem pausa morta no meio', 'Mistura dois momentos separados por silencio', 'Silencio longo dividindo o assunto',
+]);
+
+function notaPeloSom(candidatas, sons, energia, pesoDuracao) {
+  if (!candidatas.length) return;
+  const mediaEm = (l, a, b) => { let s = 0, n = 0; for (let i = a; i < b; i++) { s += (l && l[i]) || 0; n++; } return n ? s / n : 0; };
+  for (const j of candidatas) {
+    const ia = Math.floor(j.inicio / sons.passo), ib = Math.max(ia + 1, Math.floor(j.fim / sons.passo));
+    const e = (energia || []).slice(Math.floor(j.inicio), Math.ceil(j.fim));
+    const em = e.length ? e.reduce((x, y) => x + y, 0) / e.length : 0;
+    j._som = {
+      risada: mediaEm(sons.risada, ia, ib), grito: mediaEm(sons.grito, ia, ib),
+      susto: mediaEm(sons.susto, ia, ib), acao: mediaEm(sons.acao, ia, ib),
+      variacao: e.length ? Math.sqrt(e.reduce((x, y) => x + (y - em) * (y - em), 0) / e.length) : 0,
+      volpico: e.length ? Math.max.apply(null, e) : 0,
+    };
+  }
+  // percentil de cada sinal entre os trechos do proprio video
+  const pct = {};
+  for (const k of SINAIS_DE_SOM) pct[k] = candidatas.map((j) => j._som[k]).sort((a, b) => a - b);
+  const posicao = (lista, v) => { let lo = 0, hi = lista.length; while (lo < hi) { const m = (lo + hi) >> 1; if (lista[m] < v) lo = m + 1; else hi = m; } return lo / lista.length; };
+  for (const j of candidatas) {
+    const motivos = [];
+    let crua = 0;
+    for (const k of SINAIS_DE_SOM) {
+      const p = posicao(pct[k], j._som[k]);
+      crua += 10 * p;
+      if (p >= 0.8) motivos.push({ fator: NOME_DO_SINAL[k], pontos: Math.round(10 * p) });
+    }
+    const ruins = (j.todos || []).concat(j.todosMomento || []).filter((m) => ESTRUTURA.has(m.fator));
+    for (const m of ruins) { crua += m.pontos; motivos.push({ fator: m.fator, pontos: m.pontos }); }
+    // Duracao: o tamanho que termina bem (e o que a pessoa ensinou no editor, aprendizado.js)
+    const dur = (j.todos || []).find((m) => /^(Duracao boa|Longo demais)/.test(m.fator));
+    if (dur && pesoDuracao) { crua += dur.pontos * pesoDuracao; if (dur.pontos < 0) motivos.push({ fator: dur.fator, pontos: dur.pontos }); }
+    const nota = Math.max(1, Math.min(99, Math.round(20 + crua)));
+    motivos.sort((a, b) => b.pontos - a.pontos);
+    const bons = motivos.filter((m) => m.pontos > 0).slice(0, 4);
+    const piores = motivos.filter((m) => m.pontos < 0);
+    j.nota = nota;
+    j.notaPeloSom = true;
+    j.rotulo = rotulo(nota);
+    j.motivos = bons.concat(piores.length ? [piores[piores.length - 1]] : []);
+    if (!j.motivos.length) j.motivos = [{ fator: 'Trecho calmo comparado com o resto do video', pontos: 0 }];
+    delete j._som;
+  }
+}
+
+// ---------------------------------------------------------------- pesos aprendidos
+
+/**
+ * Quanto cada fator vale de verdade, aprendido com o gabarito do publico: os
+ * trechos "mais repetidos" do YouTube em videos brasileiros de cada nicho.
+ * 1 = o peso escrito a mao; 0 = o fator nao ajudou a acertar; 2 = ajudou o dobro.
+ * 'jogo' vale pros perfis auto e reacao; 'fala' pro perfil de conversa.
+ */
+const PESOS_APRENDIDOS = { jogo: {}, fala: {} };
+
+/** Nome do fator sem a parte que muda ("Duracao boa (31s)" -> "Duracao boa"). */
+function chaveDoFator(fator) {
+  return String(fator).replace(/\s*\(\d+s\)/, '').replace(/^\d+ momentos/, 'N momentos').trim();
+}
+function pesoDoFator(fator, perfil) {
+  const tabela = PESOS_APRENDIDOS[perfil === 'fala' ? 'fala' : 'jogo'];
+  const p = tabela[chaveDoFator(fator)];
+  return p == null ? 1 : p;
+}
+function aplicarPesos(motivos, perfil) {
+  for (const m of motivos) m.pontos = Math.round(m.pontos * pesoDoFator(m.fator, perfil) * 10) / 10;
+}
+function pesar(motivos, perfil) {
+  return motivos.reduce((s, m) => s + m.pontos * pesoDoFator(m.fator, perfil), 0);
 }
 
 // ---------------------------------------------------------------- momentos
@@ -722,7 +1050,12 @@ function bonusDeMomento(janela, momentos, perfil) {
     extras.push({ fator: dentro.length + ' momentos no mesmo corte', pontos: Math.round(p) });
   }
 
-  let nota = janela.nota + ganho;
+  // Mesma conta da pontuar: base + fatores com o peso aprendido. Parte da
+  // nota da janela sem a compressao do topo, pra nao comprimir duas vezes.
+  const todosMomento = extras.map((m) => ({ fator: m.fator, pontos: m.pontos }));
+  aplicarPesos(extras, perfil);
+  const crua = janela.todos ? 15 + pesar(janela.todos, perfil) : janela.nota;
+  let nota = crua + extras.reduce((s, m) => s + m.pontos, 0);
   if (nota > 82) nota = 82 + (nota - 82) * 0.38;
   nota = Math.max(1, Math.min(99, Math.round(nota)));
 
@@ -736,6 +1069,7 @@ function bonusDeMomento(janela, momentos, perfil) {
     rotulo: rotulo(nota),
     motivos: bons.concat(ruins.length ? [ruins[ruins.length - 1]] : []),
     momentoEm: Math.round(principal.tempo * 10) / 10,
+    todosMomento,
   };
 }
 
@@ -892,17 +1226,27 @@ function encontrarCortes(transcricao, energia, opcoes) {
   if (!candidatas.length) return [];
 
   for (const j of candidatas) {
-    Object.assign(j, pontuar(j, energia, perfil, opcoes.sessao));
+    Object.assign(j, pontuar(j, energia, perfil, opcoes.sessao, opcoes.sons, opcoes.durPreferida));
     Object.assign(j, bonusDeMomento(j, momentos, perfil));
-    Object.assign(j, bonusDeIntencao(j, opcoes.intencao));
   }
+  // Quem manda e o SOM (testado contra o gabarito do publico).
+  // Sem o modelo de som, fica a nota de antes.
+  // Testado tambem em 6 podcasts (54,6 -> 61,8), entao vale pra conversa.
+  if (!opcoes.semNotaDeSom && opcoes.sons && opcoes.sons.passo) notaPeloSom(candidatas, opcoes.sons, energia, opcoes.pesoDuracaoSom == null ? 1 : opcoes.pesoDuracaoSom);
+  for (const j of candidatas) Object.assign(j, bonusDeIntencao(j, opcoes.intencao));
   candidatas.sort((a, b) => b.nota - a.nota);
+  // So pro treino dos pesos: devolve todas as janelas pontuadas, antes da escolha
+  if (opcoes.devolverCandidatas) return candidatas;
 
   // Piso de qualidade: melhor entregar 3 cortes realmente fortes do que
   // completar 8 ou 12 vagas com conversa solta, leitura de sub ou frase cortada.
   const ehSegundaLeva = !!(opcoes.evitar && opcoes.evitar.length);
   const melhorNota = candidatas[0].nota;
-  const pisoNota = ehSegundaLeva ? 30 : Math.max(40, Math.min(52, melhorNota - 28));
+  // A nota pelo som e relativa ao proprio video (percentis): o piso acompanha o
+  // melhor trecho dele, em vez da regua fixa da nota pelas palavras.
+  const pelaRegua = candidatas[0].notaPeloSom;
+  const pisoNota = ehSegundaLeva ? (pelaRegua ? 22 : 30)
+    : pelaRegua ? Math.max(25, melhorNota - 32) : Math.max(40, Math.min(52, melhorNota - 28));
 
   // Supressao de sobreposicao: dois cortes nao podem ser quase o mesmo trecho
   const escolhidos = [];
@@ -971,7 +1315,7 @@ function corteDoTrecho(transcricao, energia, trecho, opcoes) {
   let nota = 1;
   let motivos = [{ fator: 'Ninguem fala nesse trecho', pontos: 0 }];
   if (frases.length) {
-    Object.assign(janela, pontuar(janela, energia, perfil, opcoes.sessao));
+    Object.assign(janela, pontuar(janela, energia, perfil, opcoes.sessao, opcoes.sons, opcoes.durPreferida));
     Object.assign(janela, bonusDeMomento(janela, opcoes.momentos || [], perfil));
     Object.assign(janela, bonusDeIntencao(janela, opcoes.intencao));
     nota = janela.nota;
@@ -1053,4 +1397,4 @@ function diagnosticarCortes(transcricao, duracaoVideo, opcoes) {
   };
 }
 
-module.exports = { encontrarCortes, diagnosticarCortes, corteDoTrecho, montarFrases, achatarPalavras, mmss, rotulo };
+module.exports = { PESOS_APRENDIDOS, chaveDoFator, encontrarCortes, diagnosticarCortes, corteDoTrecho, montarFrases, achatarPalavras, mmss, rotulo };

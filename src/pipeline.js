@@ -331,7 +331,18 @@ async function prepararAnalise(video, opcoes, emitir, avisar) {
     }
   }
 
-  return { info, assinatura, wav, jsonTranscricao, transcricao, energia, picos };
+  // ---- 4c. sons: risada, grito, torcida, acao de jogo, musica (YAMNet)
+  // A transcricao pula risada e embaralha fala com som de jogo; o som nao.
+  // Se o modelo nao baixar ou der erro, segue sem: nada aqui pode parar o corte.
+  let sons = null;
+  if (opcoes.detectarMomentos !== false) {
+    emitir(64.5, 'analise', 'Ouvindo risadas, gritos e reacoes...');
+    sons = await require('./sons').medir(acharPython(), wav,
+      path.join(pastas.trabalho(), assinatura + '-sons-v1.json'),
+      (frac) => emitir(64.5 + frac * 0.5, 'analise', 'Ouvindo risadas, gritos e reacoes... ' + Math.round(frac * 100) + '%'));
+  }
+
+  return { info, assinatura, wav, jsonTranscricao, transcricao, energia, picos, sons };
 }
 
 /**
@@ -355,7 +366,7 @@ async function processar(opcoes, avisar) {
   fs.mkdirSync(raiz, { recursive: true });
 
   const emitir = (pct, etapa, msg) => avisar({ tipo: 'progresso', pct: Math.round(pct * 10) / 10, etapa, msg });
-  const { info, assinatura, jsonTranscricao, transcricao, energia, picos } =
+  const { info, assinatura, jsonTranscricao, transcricao, energia, picos, sons } =
     await prepararAnalise(video, opcoes, emitir, avisar);
 
   // A descricao escrita manda no perfil, a nao ser que a pessoa tenha
@@ -382,7 +393,7 @@ async function processar(opcoes, avisar) {
   let feitoComIa = false;
   if (exato) {
     emitir(64, 'analise', 'Montando o corte de ' + mmss(trecho.inicio) + ' a ' + mmss(trecho.fim) + '...');
-    cortes = [corteDoTrecho(transcricao, energia, trecho, { momentos: picos, perfil: perfilFinal, intencao: intencao, sessao: sessao.id })];
+    cortes = [corteDoTrecho(transcricao, energia, trecho, { momentos: picos, sons: sons, perfil: perfilFinal, intencao: intencao, sessao: sessao.id })];
   } else if (opcoes.usarIaPro) {
     const pro = require('./pro');
     const ctxVid = contextoDoVideo(video);
@@ -418,6 +429,8 @@ async function processar(opcoes, avisar) {
       minDur: opcoes.minDur || 28,
       maxDur: opcoes.maxDur || 62,
       momentos: picos,
+      sons: sons,
+      durPreferida: require('./aprendizado').duracaoPreferida(perfilFinal),
       perfil: perfilFinal,
       intencao: intencao,
       trecho: trecho,
@@ -731,6 +744,24 @@ async function renderizarClipe(ctx, c) {
   const rotulo = ctx.rotulo || 'clipe';
   const mp4 = path.join(ctx.pastaSaida, ctx.base + '.mp4');
 
+  // Regra da casa: nenhum corte comeca em silencio (os 3 primeiros segundos
+  // decidem se a pessoa fica). Vale pra todo caminho que chega aqui: Motor
+  // Local, Diretor IA Pro, trecho exato e refazer/editor. Confere pelo som de
+  // verdade, nao pelo horario da 1a palavra. O fim do corte nao muda.
+  // Mede no proprio video, lido do mesmo jeito que o clipe e gerado: o .wav do
+  // Whisper perde o vao mudo que alguns VODs tem no comeco do audio.
+  {
+    const atraso = c.teaser ? 0 : Math.max(-5, Math.min(5, Number(c.atrasoAudio) || 0));
+    const pulo = await media.silencioNoInicio({ video: ctx.video }, Math.max(0, c.inicio + atraso), c.duracao);
+    if (pulo > 0) {
+      const fim = c.inicio + c.duracao;
+      c.inicio = Math.round((c.inicio + pulo) * 100) / 100;
+      c.duracao = Math.round((fim - c.inicio) * 100) / 100;
+      const zero = Number(ctx.zero) || 0;
+      c.inicioTexto = mmss(zero + c.inicio);
+    }
+  }
+
   // O layout do video muda ao longo da gravacao: as vezes e webcam + gameplay,
   // as vezes o streamer poe a cara em tela cheia. Aplicar o split nesse segundo
   // caso recorta o rosto em dois pedacos empilhados. Entao a gente confere
@@ -977,6 +1008,8 @@ async function refazerClipe(pedido, avisar) {
   duracao = Math.max(3, Math.min(duracao, limite - inicio));
   inicio = Math.round(inicio * 100) / 100;
   duracao = Math.round(duracao * 10) / 10;
+  // A pessoa mudou o tamanho do clipe: o Motor Local aprende o tamanho que ela prefere
+  if (pedido.duracao != null) require('./aprendizado').registrarAjuste((sessao.opcoes || {}).perfil, antigo.duracao, duracao);
 
   // O que a pessoa corrigiu na legenda vale daqui pra frente (fica no clipe)
   const edicoes = pedido.edicoes && typeof pedido.edicoes === 'object' ? pedido.edicoes : (antigo.edicoesLegenda || null);
@@ -1054,6 +1087,7 @@ async function refazerClipe(pedido, avisar) {
     avisar: avisar,
     aoProgredir: (frac, msg) => emitir(8 + frac * 88, msg),
     rotulo: 'clipe ' + antigo.numero,
+    zero: fonte.zero,
   }, corte);
 
   // Guarda o clipe novo no lugar do antigo, pra um proximo ajuste partir daqui
@@ -1115,7 +1149,7 @@ async function extrairMais(pedido, avisar) {
   const trecho = conferirTrecho(pedido.trecho, sessao.duracaoVideo, pedido.modo);
   const exato = !!trecho && pedido.modo === 'exato';
 
-  const { info, assinatura, transcricao, energia, picos } =
+  const { info, assinatura, transcricao, energia, picos, sons } =
     await prepararAnalise(sessao.video, opcoes, emitir, avisar);
 
   const existentes = sessao.clipes || [];
@@ -1132,7 +1166,7 @@ async function extrairMais(pedido, avisar) {
   if (exato) {
     // Marcado na mao sai do jeito que foi marcado, mesmo encostando num corte que ja existe
     emitir(64, 'analise', 'Montando o corte de ' + mmss(trecho.inicio) + ' a ' + mmss(trecho.fim) + '...');
-    cortes = [corteDoTrecho(transcricao, energia, trecho, { momentos: picos, perfil: perfil, intencao: intencao, sessao: daSessao.id })];
+    cortes = [corteDoTrecho(transcricao, energia, trecho, { momentos: picos, sons: sons, perfil: perfil, intencao: intencao, sessao: daSessao.id })];
   } else {
     emitir(64, 'analise', trecho
       ? 'Procurando cortes novos entre ' + mmss(trecho.inicio) + ' e ' + mmss(trecho.fim) + '...'
@@ -1142,6 +1176,8 @@ async function extrairMais(pedido, avisar) {
       minDur: minDur,
       maxDur: maxDur,
       momentos: picos,
+      sons: sons,
+      durPreferida: require('./aprendizado').duracaoPreferida(perfil),
       perfil: perfil,
       intencao: intencao,
       evitar: evitar,

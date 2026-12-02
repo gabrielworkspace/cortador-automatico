@@ -1,14 +1,16 @@
 {
   "versao": "2.0.8",
-  "resumoVersao": "Correção de vídeo fluido em lives + 6 fontes virais de legenda + Gancho 4s/SEO visível + aba Meu Consumo Pro.",
+  "resumoVersao": "Motor Local novo: escuta risadas, gritos e reações para achar os melhores cortes, nunca começa em silêncio e mostra a nota de cada clipe.",
   "precisaInstalador": false,
   "proApiUrl": "https://cortador-pro.gabrielhraa.workers.dev",
   "aviso": {
-    "id": "manutencao-2026-11-30",
+    "id": "motor-novo-2026-12-02",
     "ativo": true,
-    "tipo": "urgente",
-    "fixo": true,
-    "titulo": "Manutenção hoje (30/11), das 12h às 18h",
-    "texto": "Estamos em manutenção para melhorar o sistema. Nesse período o Diretor IA Pro fica desligado. O Motor Local continua funcionando normalmente no seu PC. Pedimos desculpa pelo incômodo e obrigado pela paciência."
+    "tipo": "novidade",
+    "fixo": false,
+    "titulo": "Motor Local novo: cortes melhores e com nota",
+    "texto": "O Motor Local agora escuta o vídeo: risada, grito e reação contam na escolha dos cortes. Nos nossos testes com GTA RP, react, Minecraft e podcast, os cortes passaram a cair muito mais nos trechos que o público mais assiste. Todo corte começa direto na fala, sem silêncio no começo, e cada clipe mostra a nota de 1 a 100. Tudo roda no seu PC, de graça. Ideias e sugestões, manda no meu Instagram.",
+    "botaoTexto": "Abrir Instagram",
+    "botaoUrl": "https://www.instagram.com/gabriel.workspace/"
   }
 }

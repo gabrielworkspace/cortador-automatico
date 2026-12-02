@@ -18,15 +18,15 @@ const PLANOS_PADRAO = [
   {
     id: 'mensal',
     nome: 'Passe 30 dias · Cortador Pro',
-    preco: 'R$ 24,90',
-    detalhe: 'Pix ou cartão · 80 vídeos completos/mês na IA Gemini (até 20 cortes por vídeo) + Lives ilimitadas',
+    preco: 'R$ 74,90',
+    detalhe: 'Pix ou cartão · 60 vídeos/mês (até 5 cortes com IA por vídeo) + 300 cortes de live com IA por mês (até 10 por live)',
     destaque: true,
   },
   {
     id: 'trimestral',
     nome: 'Passe 90 dias · Cortador Pro',
-    preco: 'R$ 59,90',
-    detalhe: '3 meses completos · 100 vídeos completos/mês na IA Gemini + Lives ilimitadas',
+    preco: 'R$ 219,90',
+    detalhe: '3 meses completos (sai R$ 73,30/mês) · 60 vídeos/mês (5 cortes com IA por vídeo) + 300 cortes de live com IA por mês (10 por live)',
     destaque: false,
   },
 ];
@@ -207,6 +207,13 @@ async function obterEstadoBase(forcar) {
       conviteUpgrade: d.conviteUpgrade || null,
       chaveMascarada: d.ativo ? mascararChave(chaveFinal) : '',
       planos: Array.isArray(d.planos) && d.planos.length ? d.planos : PLANOS_PADRAO,
+      // null = live ilimitada no mes (assinaturas antigas); plano novo = 300 cortes de live com IA/mes
+      // So mostra limite de live quando o servidor manda um. Servidor sem esse
+      // campo (plano sem limite de live) = ilimitado, nunca um numero inventado aqui.
+      limiteLiveMes: d.limiteLiveMes == null ? null : Number(d.limiteLiveMes),
+      liveCortesMes: Number(d.liveCortesMes || 0),
+      limiteDiario: d.limiteDiario || null,
+      manutencao: d.manutencao || null,
     };
     cacheEstado = est;
     cacheEstadoEm = Date.now();

@@ -202,6 +202,114 @@ function acharChunkData(buf) {
   return 44;
 }
 
+// ---------------------------------------------------------------- comeco com som
+
+/**
+ * Regra da casa: NENHUM corte comeca em silencio. Os 3 primeiros segundos
+ * decidem se a pessoa fica; abrir calado faz ela passar o video.
+ *
+ * O horario da 1a palavra que o Whisper da as vezes vem adiantado, entao aqui
+ * a conferencia e pelo som de verdade: volume a cada 20 ms nos primeiros
+ * segundos do corte. O "silencio" e medido contra a propria voz daquele
+ * trecho (quem fala baixo e quem grita funcionam igual). Musica ou barulho de
+ * fundo forte nao conta como silencio: ai o corte fica como esta.
+ */
+const SOM_TAXA = 16000;
+const SOM_JANELA = 6;          // segundos olhados a partir do inicio
+const SOM_QUADRO = 0.02;       // 20 ms
+const SOM_FOLGA = 0.08;        // respiro antes da voz, pra nao comer a 1a silaba
+const SOM_MINIMO_PRA_MEXER = 0.12;
+
+/** Quantos segundos de silencio tem no comeco desse PCM 16 bits mono 16 kHz. */
+function silencioNoComecoDoPcm(buf) {
+  const porQuadro = Math.round(SOM_TAXA * SOM_QUADRO);
+  const quadros = Math.floor(buf.length / 2 / porQuadro);
+  if (quadros < 10) return 0;
+  const db = new Array(quadros);
+  for (let q = 0; q < quadros; q++) {
+    let soma = 0;
+    const base = q * porQuadro * 2;
+    for (let i = 0; i < porQuadro; i += 2) {
+      const v = buf.readInt16LE(base + i * 2) / 32768;
+      soma += v * v;
+    }
+    const rms = Math.sqrt(soma / Math.ceil(porQuadro / 2));
+    db[q] = rms > 0 ? 20 * Math.log10(rms) : -100;
+  }
+  // nivel da voz no trecho = percentil 90 dos quadros
+  const ord = db.slice().sort((a, b) => a - b);
+  const voz = ord[Math.floor(ord.length * 0.9)];
+  if (!(voz > -55)) return 0; // trecho todo quieto ou sem som: nao da pra julgar
+  const limiar = Math.max(-52, voz - 20);
+  // 1o lugar com som de verdade: pelo menos 3 de 4 quadros seguidos (80 ms) acima
+  for (let q = 0; q + 3 < quadros; q++) {
+    let acima = 0;
+    for (let k = 0; k < 4; k++) if (db[q + k] >= limiar) acima++;
+    if (acima >= 3) {
+      const pulo = q * SOM_QUADRO - SOM_FOLGA;
+      return pulo >= SOM_MINIMO_PRA_MEXER ? Math.round(pulo * 100) / 100 : 0;
+    }
+  }
+  return 0;
+}
+
+/** Le so o pedaco que interessa do .wav guardado (nao carrega o arquivo inteiro). */
+function pcmDoWav(wav, inicio, segundos) {
+  const fd = fs.openSync(wav, 'r');
+  try {
+    const cab = Buffer.alloc(4096);
+    const lidos = fs.readSync(fd, cab, 0, cab.length, 0);
+    const dados = acharChunkData(cab.subarray(0, lidos));
+    const de = dados + Math.max(0, Math.floor(inicio * SOM_TAXA)) * 2;
+    const buf = Buffer.alloc(Math.floor(segundos * SOM_TAXA) * 2);
+    const n = fs.readSync(fd, buf, 0, buf.length, de);
+    return buf.subarray(0, n - (n % 2));
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/** Mesmo pedaco, tirado direto do video pelo ffmpeg (quando nao tem .wav). */
+async function pcmDoVideo(video, inicio, segundos) {
+  const { ffmpeg } = await garantirFfmpeg();
+  return new Promise((resolve) => {
+    const partes = [];
+    const proc = spawn(ffmpeg, ['-hide_banner', '-loglevel', 'error',
+      '-ss', String(Math.max(0, inicio)), '-i', video, '-t', String(segundos),
+      // Vao no comeco do audio (VOD da Twitch/Kick as vezes tem) vira silencio,
+      // igual no clipe gerado; sem isso o vao sumia e a medida ficava adiantada.
+      '-vn', '-af', 'aresample=async=1000:min_hard_comp=0.100000:first_pts=0',
+      '-ac', '1', '-ar', String(SOM_TAXA), '-f', 's16le', '-'], { windowsHide: true });
+    const relogio = setTimeout(() => { try { proc.kill(); } catch (_) { } }, 20000);
+    proc.stdout.on('data', (d) => partes.push(d));
+    proc.on('error', () => { clearTimeout(relogio); resolve(Buffer.alloc(0)); });
+    proc.on('close', () => { clearTimeout(relogio); resolve(Buffer.concat(partes)); });
+  });
+}
+
+/**
+ * Quantos segundos pular no comeco do corte pra ele ja abrir com som.
+ * Nunca falha: qualquer problema devolve 0 e o corte segue como veio.
+ *
+ * @param {object} fonte   { wav } (16 kHz mono, o mesmo do Whisper) e/ou { video }
+ * @param {number} inicio  em segundos, no tempo da fonte
+ * @param {number} duracao do corte (o pulo nunca come mais que 40% dele)
+ */
+async function silencioNoInicio(fonte, inicio, duracao) {
+  try {
+    const janela = Math.max(0, Math.min(SOM_JANELA, Number(duracao) || SOM_JANELA));
+    if (janela < 1) return 0;
+    let pcm = null;
+    if (fonte.wav && fs.existsSync(fonte.wav)) pcm = pcmDoWav(fonte.wav, inicio, janela);
+    if ((!pcm || pcm.length < SOM_TAXA) && fonte.video) pcm = await pcmDoVideo(fonte.video, inicio, janela);
+    if (!pcm || !pcm.length) return 0;
+    const pulo = silencioNoComecoDoPcm(pcm);
+    return Math.min(pulo, Math.max(0, (Number(duracao) || 0) * 0.4));
+  } catch (_) {
+    return 0;
+  }
+}
+
 const LARGURA = 1080;
 const ALTURA = 1920;
 
@@ -873,6 +981,8 @@ module.exports = {
   inspecionar,
   extrairAudio,
   energiaPorSegundo,
+  silencioNoInicio,
+  silencioNoComecoDoPcm,
   cortarClipe,
   gerarMiniatura,
   gerarFrame,

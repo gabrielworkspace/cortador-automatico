@@ -149,9 +149,14 @@ function normalizarAviso(a) {
   const titulo = String(a.titulo || '').trim().slice(0, 120);
   const texto = String(a.texto || '').trim().slice(0, 500);
   if (!titulo && !texto) return null;
-  const botaoUrl = /^https:\/\/[^\s]+$/i.test(String(a.botaoUrl || '').trim()) ? String(a.botaoUrl).trim() : '';
+  // "#pro" abre a janela de compra do Pro dentro do app (antes era descartado aqui e o botao sumia)
+  const urlBruta = String(a.botaoUrl || '').trim();
+  const botaoUrl = urlBruta === '#pro' || /^https:\/\/[^\s]+$/i.test(urlBruta) ? urlBruta : '';
   const botaoTexto = botaoUrl ? String(a.botaoTexto || 'Abrir').trim().slice(0, 40) : '';
   const tipo = ['info', 'novidade', 'urgente'].includes(a.tipo) ? a.tipo : 'info';
+  // Para quem: "assinantes" (tem Pro ativo), "sem-plano" (nao tem) ou "todos"
+  const publico = ['assinantes', 'sem-plano'].includes(a.publico) ? a.publico : 'todos';
+  const dataOk = (d) => (d && !isNaN(new Date(d).getTime()) ? new Date(d).toISOString() : null);
   return {
     id: String(a.id || (titulo + ':' + texto).slice(0, 40)),
     tipo,
@@ -160,7 +165,18 @@ function normalizarAviso(a) {
     botaoTexto,
     botaoUrl,
     fixo: !!a.fixo,
+    publico,
+    mostrarDe: dataOk(a.mostrarDe),   // so aparece a partir dessa hora
+    mostrarAte: dataOk(a.mostrarAte), // some sozinho depois dessa hora
+    soQuemTestouPro: !!a.soQuemTestouPro,
   };
+}
+
+/** Lista de avisos: aceita "avisos" (varios, cada um pro seu publico) ou o "aviso" antigo (um so). */
+function listaDeAvisos(dados) {
+  if (!dados) return [];
+  const brutos = Array.isArray(dados.avisos) ? dados.avisos : (dados.aviso ? [dados.aviso] : []);
+  return brutos.map(normalizarAviso).filter(Boolean).slice(0, 10);
 }
 
 let cache = null;
@@ -243,7 +259,8 @@ async function checarRemoto(forcar) {
     precisaInstalador: !!(dados && dados.precisaInstalador && versaoSubiu),
     urlInstalador: URL_INSTALADOR,
     proApiUrl,
-    aviso: dados ? normalizarAviso(dados.aviso) : null,
+    aviso: dados ? (listaDeAvisos(dados)[0] || null) : null,
+    avisos: listaDeAvisos(dados),
     offline: veioLocal && !commitRemoto,
   };
   cache = resultado;

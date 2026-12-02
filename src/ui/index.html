@@ -213,26 +213,62 @@
     text-transform: uppercase; letter-spacing: .14em;
   }
 
+  /* Botoes no mesmo visual da landing do Cartoon Studio: vidro com borda que
+     acende, azul com faixa de luz que atravessa e brilho embaixo, sobe no hover
+     e afunda no clique. */
   .btn {
+    position: relative;
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 10px 18px; border-radius: 99px;
-    background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.025));
-    color: var(--texto);
-    border: 1px solid var(--linha2); font: inherit; font-size: var(--t4); font-weight: 600;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
-    cursor: pointer; transition: .25s var(--suave); white-space: nowrap; text-decoration: none;
+    padding: 10px 18px; border-radius: 12px;
+    background: linear-gradient(90deg, rgba(255,255,255,.04), transparent), rgba(255,255,255,.05);
+    color: rgba(255,255,255,.9);
+    border: 1px solid transparent; font: inherit; font-size: var(--t4); font-weight: 600;
+    box-shadow: inset 0 0 6px rgba(255,255,255,.3);
+    cursor: pointer; white-space: nowrap; text-decoration: none;
+    transition: background-color .2s, color .2s, border-color .2s, transform .2s, box-shadow .2s, filter .2s;
   }
-  .btn:hover:not(:disabled) { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.22); }
+  /* borda de vidro: degrade claro so no contorno */
+  .btn::before {
+    content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px;
+    background: linear-gradient(90deg, rgba(255,255,255,.4), rgba(255,255,255,.15));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none; transition: background .3s;
+  }
+  .btn:hover:not(:disabled) {
+    background: linear-gradient(90deg, rgba(255,255,255,.06), transparent), rgba(255,255,255,.1);
+    color: #fff; box-shadow: inset 0 0 10px rgba(255,255,255,.38); transform: translateY(-1px);
+  }
+  .btn:hover:not(:disabled)::before { background: linear-gradient(90deg, rgba(255,255,255,.75), rgba(255,255,255,.3)); }
+  .btn:active:not(:disabled) { transform: translateY(0) scale(.97); }
   .btn:disabled { opacity: .38; cursor: not-allowed; }
   .btn.principal {
-    background: linear-gradient(180deg, var(--marca2), var(--marca));
-    border-color: rgba(255,255,255,.18); color: var(--sobre-marca); font-weight: 700;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 12px 30px -12px var(--marca-brilho);
+    overflow: hidden; isolation: isolate;
+    background: linear-gradient(180deg, #4F8FFF, #2563EB);
+    color: #fff; font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 1px rgba(59,130,246,.4), 0 12px 36px -12px rgba(59,130,246,.65);
   }
-  .btn.principal:hover:not(:disabled) { background: linear-gradient(180deg, var(--marca2), var(--marca)); filter: brightness(1.08); }
+  .btn.principal::before { display: none; }
+  /* faixa de luz que atravessa o botao azul no hover */
+  .btn.principal::after {
+    content: ''; position: absolute; z-index: -1; top: -20%; bottom: -20%; left: -70%; width: 45%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.65), transparent);
+    transform: skewX(-20deg); transition: left .75s cubic-bezier(.2,.7,.2,1);
+  }
+  .btn.principal:hover:not(:disabled) {
+    background: linear-gradient(180deg, #6AA2FF, #3B76F0); color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 1px rgba(59,130,246,.6), 0 16px 44px -10px rgba(59,130,246,.8);
+  }
+  .btn.principal:hover:not(:disabled)::after { left: 135%; }
   .btn.principal:disabled { box-shadow: none; }
-  .btn.p { padding: 7px 13px; font-size: var(--t5); }
-  .btn[aria-pressed="true"] { background: var(--marca-fundo); border-color: var(--marca); color: var(--marca-claro); }
+  .btn.p { padding: 7px 13px; font-size: var(--t5); border-radius: 10px; }
+  .btn[aria-pressed="true"] { background: var(--marca-fundo); color: var(--marca-claro); box-shadow: inset 0 0 0 1px var(--marca); }
+  .btn[aria-pressed="true"]::before { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .btn, .btn.principal::after { transition: none; }
+    .btn:hover:not(:disabled), .btn:active:not(:disabled) { transform: none; }
+  }
 
   /* ---------------------------------------------------------- escolhas */
   .escolhas { display: grid; gap: 10px; }
@@ -465,6 +501,7 @@
   .clipe video { width: 100%; aspect-ratio: 9/16; object-fit: contain; background: #000; display: block; }
   .clipe-corpo { padding: 13px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
   .selo { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; padding: 4px 10px; border-radius: 99px; font-size: var(--t6); font-weight: 700; }
+  .selo .nota-num { font-size: 1.15em; font-weight: 800; font-variant-numeric: tabular-nums; }
   .selo.otimo { background: rgba(34,197,94,.14); color: var(--verde); }
   .selo.bom { background: rgba(132,204,22,.14); color: #a3e635; }
   .selo.medio { background: rgba(251,191,36,.14); color: var(--amarelo); }
@@ -892,8 +929,10 @@
     background: linear-gradient(180deg, rgba(226,194,122,.18), rgba(226,194,122,.06));
     border-color: rgba(226,194,122,.42); color: #f4dca0;
   }
-  .btn-pro-topo:hover:not(:disabled) { background: rgba(226,194,122,.24); border-color: rgba(226,194,122,.65); }
-  .btn-pro-topo.ativo { background: linear-gradient(180deg, #f3d488, #d4a94a); color: #1a1202; border-color: rgba(255,255,255,.3); font-weight: 750; }
+  .btn-pro-topo:hover:not(:disabled) { background: rgba(226,194,122,.24); border-color: rgba(226,194,122,.65); color: #fbe7b5; }
+  .btn-pro-topo::before { background: linear-gradient(90deg, rgba(243,212,136,.6), rgba(243,212,136,.2)); }
+  .btn-pro-topo:hover:not(:disabled)::before { background: linear-gradient(90deg, rgba(243,212,136,.9), rgba(243,212,136,.4)); }
+  .btn-pro-topo.ativo, .btn-pro-topo.ativo:hover:not(:disabled) { background: linear-gradient(180deg, #f3d488, #d4a94a); color: #1a1202; border-color: rgba(255,255,255,.3); font-weight: 750; }
   .motores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   @media (max-width: 680px) { .motores { grid-template-columns: 1fr; } }
   .motor-op {
@@ -2155,21 +2194,21 @@
         </div>
         <div class="consumo-numeros">
           <div class="consumo-grande" id="consumoPrincipalTxt">0 de 80 <small>vídeos completos usados</small></div>
-          <span class="consumo-restam" id="consumoRestamTxt">Restam 80 vídeos</span>
+          <span class="consumo-restam" id="consumoRestamTxt">Restam 60 vídeos</span>
         </div>
         <div class="barra-fora" style="height:8px; margin:8px 0 6px"><div class="barra-dentro" id="consumoBarra" style="width:0%"></div></div>
         <div style="font-size:12px; color:var(--texto2); line-height:1.5" id="consumoSubTxt">
-          Cada vídeo gravado analisado pelo Google Gemini consome <b>1 vídeo</b> da cota — mesmo que ele gere <b>10 ou 20 cortes</b> de uma vez.
+          Cada vídeo gravado analisado pelo Google Gemini consome <b>1 vídeo</b> da cota, com até <b>5 cortes com IA</b> por vídeo.
         </div>
 
         <div class="consumo-grade">
           <div class="consumo-item">
             <b><i data-lucide="film" class="i" style="width:13px;height:13px;vertical-align:-2px;color:#8ec0ff"></i> Vídeos gravados (IA)</b>
-            <span id="consumoCardVideos">Até 80 vídeos longos/mês analisados pelo Gemini (gere quantos cortes quiser de cada vídeo).</span>
+            <span id="consumoCardVideos">Até 60 vídeos longos/mês analisados pelo Gemini (até 5 cortes com IA por vídeo).</span>
           </div>
           <div class="consumo-item">
             <b><i data-lucide="radio" class="i" style="width:13px;height:13px;vertical-align:-2px;color:#8ec0ff"></i> Lives ao vivo (IA)</b>
-            <span id="consumoCardLives">Ilimitadas no Plano Pro! Use em lives inteiras sem limite de tempo e sem descontar dos 80 vídeos.</span>
+            <span id="consumoCardLives">300 cortes de live com IA por mês (até 10 por live) no Plano Pro, separados dos seus vídeos.</span>
           </div>
           <div class="consumo-item">
             <b><i data-lucide="cpu" class="i" style="width:13px;height:13px;vertical-align:-2px;color:#8ec0ff"></i> Motor Local + Sua API</b>
@@ -2192,7 +2231,7 @@
       </div>
 
       <div id="consumoCtaNaoPro" hidden style="margin-bottom:12px">
-        <button class="of-cta-btn" type="button" id="btnConsumoIrPlanos"><i data-lucide="zap" class="i"></i> Ver planos para liberar 80 vídeos/mês + Lives ilimitadas</button>
+        <button class="of-cta-btn" type="button" id="btnConsumoIrPlanos"><i data-lucide="zap" class="i"></i> Ver planos: 60 vídeos/mês + 300 cortes de live com IA</button>
       </div>
     </div>
 
@@ -2209,8 +2248,8 @@
       <div class="of-box pro">
         <div class="of-box-tit"><span>Plano Pro</span><span class="tag-m">Completo</span></div>
         <div class="of-li"><i data-lucide="check" class="i"></i><span>Tudo do grátis + Google Gemini já incluso</span></div>
-        <div class="of-li"><i data-lucide="check" class="i"></i><span><b>Lives ilimitadas com IA</b> (não gastam cota!)</span></div>
-        <div class="of-li"><i data-lucide="check" class="i"></i><span><b>80 vídeos completos/mês na IA</b> (até 20 cortes/vídeo)</span></div>
+        <div class="of-li"><i data-lucide="check" class="i"></i><span><b>300 cortes de live com IA por mês (até 10 por live)</b> (separados dos vídeos)</span></div>
+        <div class="of-li"><i data-lucide="check" class="i"></i><span><b>60 vídeos completos/mês na IA</b> (até 5 cortes com IA por vídeo)</span></div>
         <div class="of-li"><i data-lucide="check" class="i"></i><span>Gancho 4s na tela + SEO pronto pra TikTok/Shorts/Reels</span></div>
       </div>
     </div>
@@ -2307,13 +2346,13 @@
 <div class="dsp-fundo" id="modalOferta20" hidden role="dialog" aria-modal="true" aria-labelledby="oferta20Titulo" style="z-index:240">
   <div class="dsp-caixa of-caixa">
     <div class="of-topo-row">
-      <span class="of-selo"><i data-lucide="sparkles" class="i"></i> Condição especial · válida somente nesta tela</span>
+      <span class="of-selo"><i data-lucide="sparkles" class="i"></i> <span id="of20Selo">Condição especial · válida somente nesta tela</span></span>
       <button class="of-x" id="btnFecharOferta20X" type="button" aria-label="Fechar"><i data-lucide="x" class="i"></i></button>
     </div>
 
     <h2 class="of-titulo" id="oferta20Titulo">Mais precisão, qualidade e engajamento com Google Gemini.</h2>
-    <p class="of-sub">
-      Veja a diferença nos recursos e nos motores. Ao fechar esta mensagem, o valor volta para R$&nbsp;24,90.
+    <p class="of-sub" id="of20Sub">
+      Veja a diferença nos recursos e nos motores. Ao fechar esta mensagem, o valor volta para R$&nbsp;34,90.
     </p>
 
     <div class="of-sec-rot"><i data-lucide="layers" class="i"></i> 1. Recursos · Grátis vs. Plano Pro</div>
@@ -2328,8 +2367,8 @@
       <div class="of-box pro">
         <div class="of-box-tit"><span>Plano Pro</span><span class="tag-m">Completo</span></div>
         <div class="of-li"><i data-lucide="check" class="i"></i><span>Tudo do grátis + Google Gemini incluso</span></div>
-        <div class="of-li"><i data-lucide="check" class="i"></i><span><b>Lives ilimitadas com IA</b> (não gastam cota)</span></div>
-        <div class="of-li"><i data-lucide="check" class="i"></i><span><b>80 vídeos completos/mês na IA</b> (até 20 cortes/vídeo)</span></div>
+        <div class="of-li"><i data-lucide="check" class="i"></i><span><b>300 cortes de live com IA por mês (até 10 por live)</b> (separados dos vídeos)</span></div>
+        <div class="of-li"><i data-lucide="check" class="i"></i><span><b>60 vídeos completos/mês na IA</b> (até 5 cortes com IA por vídeo)</span></div>
         <div class="of-li"><i data-lucide="check" class="i"></i><span>Gancho 4s + títulos e SEO por rede</span></div>
       </div>
     </div>
@@ -2358,16 +2397,16 @@
     <div class="of-preco-box">
       <div class="of-preco-esq">
         <strong>Passe 30 dias · Diretor IA Pro</strong>
-        <span>Pix ou cartão · sem renovação automática</span>
+        <span>Só na primeira compra · 20 vídeos e 100 cortes de live com IA · sem renovação automática</span>
       </div>
       <div class="of-preco-dir">
-        <span class="of-preco-antes">R$ 24,90</span>
-        <span class="of-preco-agora">R$ 20,00</span>
+        <span class="of-preco-antes" id="of20Antes">R$ 74,90</span>
+        <span class="of-preco-agora" id="of20Agora">R$ 29,90</span>
       </div>
     </div>
 
     <button class="of-cta-btn" id="btnGarantirOferta20" type="button">
-      <i data-lucide="zap" class="i"></i> Desbloquear Pro por R$ 20,00
+      <i data-lucide="zap" class="i"></i> <span id="of20Btn">Desbloquear Pro por R$ 29,90</span>
     </button>
 
     <div class="of-rodape">
@@ -4755,8 +4794,11 @@
       '<video src="' + src + '" ' + (capa ? 'poster="' + capa + '"' : '') + ' controls preload="none"></video>' +
       '<div class="clipe-corpo">' +
         '<div style="display:flex; gap:6px; flex-wrap:wrap">' +
-          '<span class="selo ' + c.rotulo.cor + '"><i data-lucide="' +
-            (c.rotulo.cor === 'otimo' ? 'trophy' : 'flame') + '" class="i"></i> ' + esc(c.rotulo.texto) + '</span>' +
+          // A nota de verdade (1 a 100) na frente do rotulo; clipe feito na mao na live nao tem nota do motor
+          '<span class="selo ' + c.rotulo.cor + '" title="Nota do motor para a chance de prender a atenção (1 a 100)"><i data-lucide="' +
+            (c.rotulo.cor === 'otimo' ? 'trophy' : 'flame') + '" class="i"></i> ' +
+            (c.origem !== 'manual' && Number.isFinite(Number(c.nota)) ? 'Nota <b class="nota-num">' + Math.round(Number(c.nota)) + '</b> · ' : '') +
+            esc(c.rotulo.texto) + '</span>' +
           (c.geradoPorIa ? '<span class="selo otimo"><i data-lucide="sparkles" class="i"></i> IA Pro</span>' : '') +
           (c.editado ? '<span class="selo editado"><i data-lucide="pencil" class="i"></i> Editado</span>' : '') +
           (c.leva > 1 ? '<span class="selo leva"><i data-lucide="layers" class="i"></i> ' + c.leva + 'ª leva</span>' : '') +
@@ -4810,7 +4852,7 @@
 
         '<details class="detalhes"><summary><i data-lucide="chevron-down" class="i"></i> Ver detalhes</summary>' +
           '<div class="clipe-det">' +
-            '<div class="bloco"><b>' + (c.origem === 'manual' ? 'Clipado na mão' : 'Nota ' + c.nota + '/99') + '</b> — ' + motivos + '</div>' +
+            '<div class="bloco"><b>' + (c.origem === 'manual' ? 'Clipado na mão' : 'Nota ' + c.nota + '/100') + '</b> — ' + motivos + '</div>' +
             (alts ? '<div class="bloco"><b>Outros títulos:</b>' + alts + '</div>' : '') +
             (c.texto ? '<div class="bloco"><b>Fala:</b> ' + esc(c.texto) + '</div>' : '') +
             (c.hashtags && c.hashtags.length ? '<div class="bloco"><b>Hashtags:</b> ' + esc(c.hashtags.map((t) => '#' + t).join(' ')) + '</div>' : '') +
@@ -6351,15 +6393,38 @@
     }
   }
 
-  function aplicarAvisoRemoto() {
-    if (!estadoRemoto) return;
-    const av = estadoRemoto.aviso;
-    const ehConvitePro = av && av.botaoUrl === '#pro';
+  // Qual aviso esta na tela agora (o X fecha esse, nao o primeiro da lista)
+  let avisoNaTela = null;
+
+  /** Escolhe o primeiro aviso que vale pra essa pessoa agora: publico (assinante ou nao), horario e se ja fechou. */
+  function escolherAvisoRemoto() {
+    const lista = Array.isArray(estadoRemoto.avisos) ? estadoRemoto.avisos : (estadoRemoto.aviso ? [estadoRemoto.aviso] : []);
     const jaAssinante = !!(estadoPro && estadoPro.ativo);
     const jaTestouPro = !!(estadoPro && (estadoPro.usosFeitos > 0 || estadoPro.liveUsado || estadoPro.trialsRestantes < 3));
-    const bloqueadoPorFiltroPro = !!(av && av.soQuemTestouPro && !jaTestouPro);
-    const jaFechou = av && !av.fixo && lerDispensados().includes(av.id);
-    if (av && av.ativo !== false && !jaFechou && !(ehConvitePro && jaAssinante) && !bloqueadoPorFiltroPro) {
+    const dispensados = lerDispensados();
+    const agora = Date.now();
+    for (const av of lista) {
+      if (!av || av.ativo === false) continue;
+      if (av.mostrarDe && agora < new Date(av.mostrarDe).getTime()) continue;
+      if (av.mostrarAte && agora >= new Date(av.mostrarAte).getTime()) continue;
+      // Aviso so pra assinante ou so pra quem nao tem plano: espera saber quem a pessoa e
+      const porPublico = av.publico === 'assinantes' || av.publico === 'sem-plano' || av.botaoUrl === '#pro';
+      if (porPublico && !estadoPro) continue;
+      if (av.publico === 'assinantes' && !jaAssinante) continue;
+      if ((av.publico === 'sem-plano' || av.botaoUrl === '#pro') && jaAssinante) continue;
+      if (av.soQuemTestouPro && !jaTestouPro) continue;
+      if (!av.fixo && dispensados.includes(av.id)) continue;
+      return av;
+    }
+    return null;
+  }
+
+  function aplicarAvisoRemoto() {
+    if (!estadoRemoto) return;
+    const av = escolherAvisoRemoto();
+    avisoNaTela = av;
+    const ehConvitePro = av && av.botaoUrl === '#pro';
+    if (av) {
       $('avisoRemoto').className = 'comunicado ' + (av.tipo || 'info');
       $('avisoRemotoTitulo').textContent = av.titulo || '';
       $('avisoRemotoTitulo').hidden = !av.titulo;
@@ -6371,12 +6436,11 @@
         if (ehConvitePro) {
           btn.removeAttribute('target');
           btn.className = 'btn principal p';
+          btn.textContent = av.botaoTexto;
           btn.onclick = (ev) => {
             ev.preventDefault();
-            abrirModalPro(null, (estadoPro && estadoPro.conviteUpgrade) || {
-              titulo: av.titulo || '🔥 Oferta Exclusiva · Diretor IA Pro por R$ 19,99/mês!',
-              texto: av.texto || 'Exclusivo pra quem já baixou o app: libere o Diretor IA Pro por apenas R$ 19,99/mês (de R$ 24,90) no Pix ou Cartão.',
-            });
+            // A janela do Pro abre com o texto do proprio aviso (ex.: a oferta de Black Friday)
+            abrirModalPro(null, { titulo: av.titulo, texto: av.texto });
           };
         } else {
           btn.setAttribute('target', '_blank');
@@ -6432,8 +6496,10 @@
     $('barraAtualizar').hidden = true;
   });
   $('btnFecharAvisoRemoto').addEventListener('click', () => {
-    if (estadoRemoto && estadoRemoto.aviso) dispensarId(estadoRemoto.aviso.id);
+    if (avisoNaTela) dispensarId(avisoNaTela.id);
     $('avisoRemoto').hidden = true;
+    // Se tiver outro aviso que vale pra essa pessoa, ele aparece no lugar
+    aplicarAvisoRemoto();
   });
   $('btnAtualizarAgora').addEventListener('click', executarAtualizacao);
 
@@ -6558,8 +6624,8 @@
       txtTopo.textContent = 'Pro · ' + usados + '/' + limite;
       selo.textContent = 'Pro · restam ' + restam + '/' + limite + ' vídeos';
       selo.className = 'pilula-pro ativo';
-      if (seloLive) { seloLive.textContent = 'Pro · Lives ilimitadas'; seloLive.className = 'pilula-pro ativo'; }
-      if (subLive) subLive.textContent = 'Plano Pro ativo · lives inteiras ilimitadas (não descontam dos seus ' + limite + ' vídeos/mês)!';
+      if (seloLive) { seloLive.textContent = 'Pro · ' + resumoLivePro(est); seloLive.className = 'pilula-pro ativo'; }
+      if (subLive) subLive.textContent = 'Plano Pro ativo · ' + resumoLivePro(est) + ' (separado dos seus ' + limite + ' vídeos/mês). Acabou, a live segue no Motor Local.';
     } else if (est && est.configurado) {
       btnTopo.classList.remove('ativo');
       // Selo do modo Video
@@ -6574,10 +6640,10 @@
       // Selo do modo Live (ate 1 sessao de 15 min consumindo 1 dos 3 testes)
       if (liveEmAndamento) {
         if (seloLive) { seloLive.textContent = '⏱️ ' + restLiveTxt + ' restantes'; seloLive.className = 'pilula-pro ativo'; }
-        if (subLive) subLive.textContent = 'Teste grátis na live em andamento (' + restLiveTxt + ' de 15 min) · Plano Pro é ilimitado!';
+        if (subLive) subLive.textContent = 'Teste grátis na live em andamento (' + restLiveTxt + ' de 15 min) · No Plano Pro a IA vale na live inteira!';
       } else if (!est.liveUsado && est.trialsRestantes > 0) {
         if (seloLive) { seloLive.textContent = '1 live grátis · 15 min'; seloLive.className = 'pilula-pro'; }
-        if (subLive) subLive.textContent = 'Usa 1 dos seus ' + est.trialsRestantes + ' teste(s) grátis (vale por 15 min na live) · Assinante Pro usa sem limite!';
+        if (subLive) subLive.textContent = 'Usa 1 dos seus ' + est.trialsRestantes + ' teste(s) grátis (vale por 15 min na live) · Assinante Pro usa na live inteira!';
       } else {
         if (seloLive) { seloLive.textContent = '0 live grátis · Seja Pro'; seloLive.className = 'pilula-pro'; }
         if (subLive) {
@@ -6646,7 +6712,7 @@
         const renova = est.renovaCotaEm ? new Date(est.renovaCotaEm).toLocaleDateString('pt-BR') : validade;
         $('proAtivoPlano').textContent = '⚡ ' + (est.plano || 'Cortador Pro Ativo');
         $('proAtivoMeta').textContent = (validade ? 'Passe válido até ' + validade + ' · ' : '') +
-          'Lives ilimitadas · ' + usados + ' de ' + limite + ' vídeos usados';
+          resumoLivePro(est) + ' · ' + usados + ' de ' + limite + ' vídeos usados';
         $('proAtivoChave').textContent = est.chaveMascarada || '';
         if ($('abaConsumoBadge')) $('abaConsumoBadge').textContent = usados + '/' + limite;
         if ($('consumoStatusSelo')) $('consumoStatusSelo').textContent = 'Plano Pro Ativo · Uso mensal';
@@ -6654,9 +6720,9 @@
         if ($('consumoPrincipalTxt')) $('consumoPrincipalTxt').innerHTML = usados + ' de ' + limite + ' <small>vídeos completos usados</small>';
         if ($('consumoRestamTxt')) $('consumoRestamTxt').textContent = 'Restam ' + restam + ' vídeos';
         if ($('consumoBarra')) $('consumoBarra').style.width = pct + '%';
-        if ($('consumoSubTxt')) $('consumoSubTxt').innerHTML = 'Cada vídeo longo analisado pelo Google Gemini conta <b>1 vídeo</b> (mesmo que ele gere <b>até 20 cortes</b> de uma vez). Suas lives e o Motor Local são ilimitados.';
+        if ($('consumoSubTxt')) $('consumoSubTxt').innerHTML = 'Cada vídeo longo analisado pelo Google Gemini conta <b>1 vídeo</b> (com até <b>5 cortes com IA</b> por vídeo). O Motor Local é sempre ilimitado.' + (est.limiteDiario ? ' <b>Enquanto preparamos a v3.0:</b> até ' + est.limiteDiario.videosDia + ' vídeos e ' + est.limiteDiario.liveDia + ' cortes de live com IA por dia (hoje: ' + est.limiteDiario.videosHoje + ' vídeo(s) e ' + est.limiteDiario.liveHoje + ' corte(s) de live).' : '');
         if ($('consumoCardVideos')) $('consumoCardVideos').textContent = usados + ' gastos · ainda restam ' + restam + ' vídeos completos com IA neste ciclo.';
-        if ($('consumoCardLives')) $('consumoCardLives').textContent = 'Liberadas sem limite! Nenhuma live desconta da sua cota de ' + limite + ' vídeos.';
+        if ($('consumoCardLives')) $('consumoCardLives').textContent = resumoLivePro(est) + '. Nenhuma live desconta da sua cota de ' + limite + ' vídeos.';
       } else {
         const gastosTrial = Math.max(0, Number(est.usosFeitos != null ? est.usosFeitos : (3 - Number(est.trialsRestantes || 0))));
         const restTrial = Math.max(0, Number(est.trialsRestantes || 0));
@@ -6667,9 +6733,9 @@
         if ($('consumoPrincipalTxt')) $('consumoPrincipalTxt').innerHTML = gastosTrial + ' de 3 <small>testes grátis usados</small>';
         if ($('consumoRestamTxt')) $('consumoRestamTxt').textContent = 'Restam ' + restTrial + ' grátis';
         if ($('consumoBarra')) $('consumoBarra').style.width = pctTrial + '%';
-        if ($('consumoSubTxt')) $('consumoSubTxt').innerHTML = 'No <b>Plano Pro</b> você recebe <b>80 vídeos completos/mês</b> analisados pelo Gemini (1 vídeo enviado = até 20 cortes gerados) + <b>Lives inteiras ilimitadas</b>.';
-        if ($('consumoCardVideos')) $('consumoCardVideos').textContent = 'Grátis: até 3 testes · No Plano Pro: 80 vídeos completos por mês.';
-        if ($('consumoCardLives')) $('consumoCardLives').textContent = est.liveUsado ? '15 min grátis já usados · No Plano Pro: lives inteiras ilimitadas!' : '1 teste de 15 min disponível · No Plano Pro: lives ilimitadas!';
+        if ($('consumoSubTxt')) $('consumoSubTxt').innerHTML = 'No <b>Plano Pro</b> você recebe <b>60 vídeos completos/mês</b> analisados pelo Gemini (até 5 cortes com IA por vídeo) + <b>300 cortes de live com IA por mês (até 10 por live)</b>.';
+        if ($('consumoCardVideos')) $('consumoCardVideos').textContent = 'Grátis: até 3 testes · No Plano Pro: 60 vídeos completos por mês.';
+        if ($('consumoCardLives')) $('consumoCardLives').textContent = est.liveUsado ? '15 min grátis já usados · No Plano Pro: 300 cortes de live com IA por mês (até 10 por live)!' : '1 teste de 15 min disponível · No Plano Pro: 300 cortes de live com IA por mês (até 10 por live)!';
       }
       $('proPlanosLista').innerHTML = (est.planos || []).map((pl) =>
         '<div class="pro-plano' + (pl.destaque ? ' destaque' : '') + '">' +
@@ -6686,11 +6752,20 @@
     }
   }
 
+  /** Como fica a live com IA pra essa pessoa: teto do dia (v3.0), pacote do mes ou ilimitada (assinatura antiga). */
+  function resumoLivePro(est) {
+    if (est && est.limiteDiario) return 'hoje ' + est.limiteDiario.liveHoje + '/' + est.limiteDiario.liveDia + ' cortes de live com IA';
+    if (est && est.limiteLiveMes == null) return 'lives com IA ilimitadas';
+    return (est.liveCortesMes || 0) + '/' + est.limiteLiveMes + ' cortes de live com IA no mês (até 10 por live)';
+  }
+
   async function carregarEstadoPro(forcar) {
     try {
       estadoPro = await fetch('/api/pro/estado' + (forcar ? '?forcar=1' : '')).then((x) => x.json());
       pintarMotorPro();
       tentarMostrarConviteUpgrade();
+      // Agora da pra saber se a pessoa e assinante: mostra o aviso certo pra ela
+      aplicarAvisoRemoto();
     } catch (_) {}
   }
 
@@ -6707,7 +6782,7 @@
     const rest = estadoPro ? Number(estadoPro.trialsRestantes || 0) : 0;
     $('sugProResTitulo').textContent = '✨ Gostou da precisão do Diretor IA Pro nestes cortes?';
     $('sugProResTexto').textContent = rest > 0
-      ? 'Resta(m) ' + rest + ' teste(s) grátis neste PC. Desbloqueie o Passe Pro no Pix ou Cartão para cortar até 80 vídeos/mês + lives inteiras sem limite de 15 minutos!'
+      ? 'Resta(m) ' + rest + ' teste(s) grátis neste PC. Desbloqueie o Passe Pro no Pix ou Cartão para cortar até 60 vídeos/mês + 300 cortes de live com IA, sem o limite de 15 minutos na live!'
       : 'Você concluiu seus 3 testes grátis! Desbloqueie o Passe Pro agora no Pix ou Cartão (ativa sozinho na tela) para continuar usando sem parar.';
     card.hidden = false;
     icones(card);
@@ -6720,13 +6795,13 @@
     let texto = '';
     if (modoOrigem === 'live') {
       titulo = '⚡ Curtiu usar oteste grátis do Diretor IA Pro na Live?'.replace('oteste', 'o teste');
-      texto = 'No Passe Pro você usa o Diretor IA durante a live inteira (sem limite de 15 minutos) + até 80 vídeos por mês, com ativação automática na hora via Pix ou Cartão!';
+      texto = 'No Passe Pro você usa o Diretor IA na live inteira (sem o limite de 15 minutos, até 300 cortes por mês) + até 60 vídeos por mês, com ativação automática na hora via Pix ou Cartão!';
     } else if (rest <= 0) {
       titulo = '🚀 Seus cortes ficaram prontos — e esse foi seu último teste grátis!';
       texto = 'Gostou do resultado do Diretor IA Pro? Desbloqueie o Passe Pro agora no Pix ou Cartão (ativa sozinho aqui na tela) para continuar cortando vídeos e lives sem limites!';
     } else {
       titulo = '✨ Gostou dos cortes feitos pelo Diretor IA Pro?';
-      texto = 'Resta(m) ' + rest + ' teste(s) grátis neste PC! Já pode garantir o Passe Pro completo abaixo para cortar até 80 vídeos/mês e lives inteiras sem limite de 15 min.';
+      texto = 'Resta(m) ' + rest + ' teste(s) grátis neste PC! Já pode garantir o Passe Pro completo abaixo para cortar até 60 vídeos/mês e 300 cortes de live com IA, sem o limite de 15 min.';
     }
     abrirModalPro(null, { titulo, texto });
   }
@@ -6788,7 +6863,7 @@
     });
   }
 
-  // ---- promocao relampago unica ao abrir (de R$ 24,90 por R$ 20,00 - valida somente nesta mensagem)
+  // ---- promocao de primeira compra ao abrir: R$ 29,90 (de R$ 74,90), com limite menor no 1o mes
   const CHAVE_OFERTA_20 = 'cortador_oferta_24_por_20_v3';
   function fecharOferta20() {
     try { localStorage.setItem(CHAVE_OFERTA_20, '1'); } catch (_) {}
@@ -6806,13 +6881,33 @@
       } catch (_) {}
       return;
     }
+    // Desde 01/12/2026 a promocao nao abre sozinha: quem nunca comprou ve a opcao de
+    // primeira compra quando abre os planos. A janela fica so pra uso futuro.
+    if (!estadoPro.mostrarOfertaAoAbrir) return;
     try { if (localStorage.getItem(CHAVE_OFERTA_20)) return; } catch (_) { return; }
     const algumAberto = !$('dspFundo').hidden || !$('modalTutorial').hidden || !$('modalNovidades').hidden || !$('modalAutoUpdate').hidden || !$('modalPro').hidden;
     if (algumAberto || processandoAgora || avAtivo) return;
     try { localStorage.setItem(CHAVE_OFERTA_20, '1'); } catch (_) {}
     $('oferta20Status').textContent = '';
+    montarOfertaBoasVindas();
     $('modalOferta20').hidden = false;
     icones($('modalOferta20'));
+  }
+
+  // Na Black Friday o popup vende a oferta dela; fora dela, a promocao de primeira compra de R$ 29,90
+  let planoOfertaBoasVindas = 'mensal_promo';
+  function montarOfertaBoasVindas() {
+    const bf = estadoPro && Array.isArray(estadoPro.planos) && estadoPro.planos.find((p) => p.id === 'blackfriday');
+    const cheio = (estadoPro && Array.isArray(estadoPro.planos) && (estadoPro.planos.find((p) => p.id === 'mensal') || {}).preco) || 'R$ 74,90';
+    planoOfertaBoasVindas = bf ? 'blackfriday' : 'mensal_promo';
+    const preco = bf ? bf.preco : 'R$ 29,90';
+    if ($('of20Selo')) $('of20Selo').textContent = bf ? 'Black Friday · só até domingo' : 'Condição especial · válida somente nesta tela';
+    if ($('of20Sub')) $('of20Sub').textContent = bf
+      ? 'Veja a diferença nos recursos e nos motores. A oferta de Black Friday também fica no botão Pro até domingo.'
+      : 'Veja a diferença nos recursos e nos motores. Ao fechar esta mensagem, o valor volta para ' + cheio + '.';
+    if ($('of20Antes')) $('of20Antes').textContent = (bf && bf.precoAntes) || cheio;
+    if ($('of20Agora')) $('of20Agora').textContent = preco;
+    if ($('of20Btn')) $('of20Btn').textContent = 'Desbloquear Pro por ' + preco;
   }
 
   if ($('btnFecharOferta20')) $('btnFecharOferta20').addEventListener('click', fecharOferta20);
@@ -6822,14 +6917,17 @@
       const b = $('btnGarantirOferta20');
       const st = $('oferta20Status');
       b.disabled = true;
-      st.textContent = 'Gerando link promocional de R$ 20,00 na InfinitePay...';
+      const precoOferta = ($('of20Agora') && $('of20Agora').textContent) || 'R$ 29,90';
+      st.textContent = 'Gerando link promocional de ' + precoOferta + ' na InfinitePay...';
       st.className = 'pasta-status';
       try {
-        const r = await postJson('/api/pro/checkout', { plano: 'mensal_promo' });
+        const r = await postJson('/api/pro/checkout', { plano: planoOfertaBoasVindas });
         if (r.erro) throw new Error(r.erro);
         $('modalOferta20').hidden = true;
         $('modalPro').hidden = false;
-        statusPro('🔥 Link promocional de R$ 20,00 aberto! Conclua o Pix ou Cartão para ativar na hora.', 'ok');
+        // A promocao e so da primeira compra: quem ja assinou recebe o link do mensal normal
+        if (r.preco && r.preco !== precoOferta) statusPro('A promoção é só da primeira compra. Abrimos o link do Passe 30 dias por ' + r.preco + '. Conclua o Pix ou Cartão para ativar na hora.', 'ok');
+        else statusPro('🔥 Link promocional de ' + precoOferta + ' aberto! Conclua o Pix ou Cartão para ativar na hora.', 'ok');
         $('btnReabrirCheckout').href = r.urlCheckout;
         $('proPainelEspera').hidden = false;
         window.open(r.urlCheckout, '_blank', 'noopener');
